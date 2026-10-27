@@ -1,0 +1,63 @@
+CREATE TABLE users (
+    id BIGSERIAL PRIMARY KEY,
+    full_name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(20) NOT NULL DEFAULT 'CLIENT',
+    phone VARCHAR(20),
+    bio TEXT,
+    avatar_url VARCHAR(500),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_users_role CHECK (role IN ('ADMIN', 'PROVIDER', 'CLIENT'))
+);
+
+CREATE TABLE services (
+    id BIGSERIAL PRIMARY KEY,
+    title VARCHAR(150) NOT NULL,
+    description TEXT,
+    price NUMERIC(10, 2) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    provider_id BIGINT NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_services_price CHECK (price > 0),
+    CONSTRAINT ck_services_category CHECK (category IN (
+        'LIMPEZA', 'ELETRICA', 'HIDRAULICA', 'PINTURA', 'JARDINAGEM',
+        'REFORMAS', 'MONTAGEM_MOVEIS', 'AR_CONDICIONADO', 'INFORMATICA',
+        'DESIGN', 'FOTOGRAFIA', 'AULAS', 'BELEZA', 'CUIDADOS_PESSOAIS',
+        'TRANSPORTE', 'MUDANCAS', 'PETS', 'CONSERTO_ELETRODOMESTICOS',
+        'SEGURANCA', 'CONTABILIDADE', 'OUTROS'
+    )),
+    CONSTRAINT fk_services_provider FOREIGN KEY (provider_id) REFERENCES users(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE service_requests (
+    id BIGSERIAL PRIMARY KEY,
+    service_id BIGINT NOT NULL,
+    client_id BIGINT NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+    scheduled_at TIMESTAMP WITHOUT TIME ZONE,
+    notes TEXT,
+    total_price NUMERIC(10, 2) NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_service_requests_status CHECK (status IN ('PENDING', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')),
+    CONSTRAINT ck_service_requests_total_price CHECK (total_price > 0),
+    CONSTRAINT fk_service_requests_service FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_service_requests_client FOREIGN KEY (client_id) REFERENCES users(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE reviews (
+    id BIGSERIAL PRIMARY KEY,
+    request_id BIGINT NOT NULL UNIQUE,
+    reviewer_id BIGINT NOT NULL,
+    rating SMALLINT NOT NULL,
+    comment TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_reviews_rating CHECK (rating BETWEEN 1 AND 5),
+    CONSTRAINT fk_reviews_request FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_reviews_reviewer FOREIGN KEY (reviewer_id) REFERENCES users(id) ON DELETE RESTRICT
+);
