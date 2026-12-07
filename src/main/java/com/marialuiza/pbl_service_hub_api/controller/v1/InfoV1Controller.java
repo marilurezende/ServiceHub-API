@@ -18,6 +18,6 @@ public class InfoV1Controller {
     @GetMapping("/api/v1/info")
     @Operation(summary = "Status e versão da API")
     public Map<String, String> info() {
-        return Map.of("status", "UP", "version", version, "message", "ServiceHub API");
+        return Map.of("status", "OK", "version", version, "message", "ServiceHub API");
     }
 }
