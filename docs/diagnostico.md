@@ -14,8 +14,8 @@ Comparação inicial com o Mapa de Construção (versão 1.2), revisada após a 
 | Flyway, PostgreSQL, Docker Compose e volume | V1/V2/V3 preservadas; V4 alinha categorias e normalização de e-mail, V5 cria índices e V6 troca o índice de categoria pelo índice parcial oficial no PostgreSQL; compose com Postgres, healthchecks e volume. |
 | CORS, OpenAPI, actuator | Configuração CORS explícita; Swagger em `/docs`; OpenAPI em `/api-docs`; health público e métricas restritas a ADMIN. |
 | Testes de negócio | Testes web cobrem os principais cenários das RN01–RN13, incluindo papéis, propriedade, ciclo de vida, preço congelado, avaliações, desativação e tokens. Ver a revisão de 26/10 abaixo. |
-| Integração PostgreSQL real | Testcontainers verifica Flyway, validação do schema e criação do administrador; foi ignorado localmente por falta de Docker funcional e deve ser executado em Docker/CI. |
-| Pipeline | Workflow GitHub Actions executa `./mvnw verify`; o resultado remoto ainda precisa ser observado no repositório. |
+| Integração PostgreSQL real | Testcontainers verifica Flyway, validação do schema e criação do administrador; a execução local com PostgreSQL passou. |
+| Pipeline | Workflow GitHub Actions executa `./mvnw verify`; pipeline verde confirmado em dezembro de 2026. |
 
 ## Pendências que dependem do material oficial
 
@@ -48,4 +48,23 @@ Itens que ainda não atendiam e foram corrigidos:
 | Etapa 6: unitários com Mockito e fatia `@WebMvcTest` | Inexistentes | `service/v1/*Test` e `ServicesV1ControllerWebMvcTest` |
 | Seção 1: arquivo de contexto para IA | Inexistente | `CLAUDE.md` |
 
-Pendências que dependem do repositório: conferir o histórico de commits/tags por etapa e o pipeline verde no GitHub Actions após o push.
+Pendências que dependem do repositório: conferir o histórico de commits/tags por etapa.
+
+## Revisão de dezembro de 2026
+
+### Aula 14 — Contrato e validação da bancada
+
+- `GET /api/v1/info` retorna `status: "OK"`, conforme o primeiro passo da bancada; `ApiContractTest` verifica esse valor.
+- A suíte de integração do contrato foi executada com sucesso após o ajuste.
+
+### Aula 15 — Observabilidade e ciclo de vida da API
+
+- O service registra `servicehub.service_requests.transitions`, uma métrica de negócio com a tag de cardinalidade limitada `to`.
+- `/actuator/metrics` e `/actuator/prometheus` exigem papel ADMIN; testes cobrem contagem de transições, exposição Prometheus e autorização.
+- O filtro propaga `X-Request-Id` para o MDC, registra o acesso e limpa o contexto no `finally`; o padrão de console inclui o ID. No perfil `prod`, os logs são estruturados em JSON.
+- O README documenta a política para futuras mudanças incompatíveis: nova versão, prazo mínimo de seis meses, anúncio, headers de depreciação e resposta `410 Gone` após o prazo. Como só existe v1, esses headers ainda não são emitidos.
+
+### Aula 16 — Governança e limites conhecidos
+
+- As sete decisões técnicas foram registradas em ADRs com contexto, decisão e consequências, incluindo custos e limitações.
+- O README lista limitações conhecidas: ausência de rate limiting, alertas automáticos, headers de depreciação ativos e tracing distribuído, com impactos e possíveis soluções.
