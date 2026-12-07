@@ -90,5 +90,6 @@ O teste com Testcontainers precisa de Docker; sem Docker ele é ignorado (no Git
 ## Documentação do projeto
 
 - `docs/diagnostico.md`: comparação do projeto com o Mapa (etapa 1).
-- `docs/decisoes-tecnicas.md`: decisões no formato problema → decisão → consequência.
+- `docs/adr/README.md`: índice dos sete registros de decisão arquitetural (ADRs), com contexto, decisão e consequências.
+- `docs/decisoes-tecnicas.md`: atalho para o diretório de ADRs.
 - `CLAUDE.md`: contexto do projeto para assistentes de IA (stack, convenções, decisões).
