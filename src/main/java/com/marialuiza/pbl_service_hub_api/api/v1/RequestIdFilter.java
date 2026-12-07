@@ -4,11 +4,13 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import org.slf4j.MDC;
 
 import java.io.IOException;
 import java.util.UUID;
@@ -17,6 +19,9 @@ import java.util.UUID;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class RequestIdFilter extends OncePerRequestFilter {
     public static final String HEADER = "X-Request-Id";
+    public static final String MDC_KEY = "requestId";
+
+    private static final Logger log = LoggerFactory.getLogger(RequestIdFilter.class);
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -25,13 +30,12 @@ public class RequestIdFilter extends OncePerRequestFilter {
         String requestId = isUuid(requestedId) ? requestedId : UUID.randomUUID().toString();
         request.setAttribute(HEADER, requestId);
         response.setHeader(HEADER, requestId);
-        String previousRequestId = MDC.get("requestId");
-        MDC.put("requestId", requestId);
+        MDC.put(MDC_KEY, requestId);
         try {
             filterChain.doFilter(request, response);
+            log.info("{} {} -> {}", request.getMethod(), request.getRequestURI(), response.getStatus());
         } finally {
-            if (previousRequestId == null) MDC.remove("requestId");
-            else MDC.put("requestId", previousRequestId);
+            MDC.remove(MDC_KEY);
         }
     }
 

@@ -21,15 +21,16 @@ class RequestIdFilterTest {
     @Test
     void exposesRequestIdInMdcOnlyDuringRequest() throws Exception {
         String requestId = UUID.randomUUID().toString();
+        MDC.put(RequestIdFilter.MDC_KEY, "stale-request-id");
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader(RequestIdFilter.HEADER, requestId);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         new RequestIdFilter().doFilter(request, response, (servletRequest, servletResponse) ->
-                assertThat(MDC.get("requestId")).isEqualTo(requestId));
+                assertThat(MDC.get(RequestIdFilter.MDC_KEY)).isEqualTo(requestId));
 
         assertThat(response.getHeader(RequestIdFilter.HEADER)).isEqualTo(requestId);
-        assertThat(MDC.get("requestId")).isNull();
+        assertThat(MDC.get(RequestIdFilter.MDC_KEY)).isNull();
     }
 
     @Test
@@ -37,13 +38,13 @@ class RequestIdFilterTest {
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain failingChain = (servletRequest, servletResponse) -> {
-            assertThat(MDC.get("requestId")).isNotBlank();
+            assertThat(MDC.get(RequestIdFilter.MDC_KEY)).isNotBlank();
             throw new jakarta.servlet.ServletException("expected");
         };
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() ->
                 new RequestIdFilter().doFilter(request, response, failingChain))
                 .isInstanceOf(jakarta.servlet.ServletException.class);
-        assertThat(MDC.get("requestId")).isNull();
+        assertThat(MDC.get(RequestIdFilter.MDC_KEY)).isNull();
     }
 }
