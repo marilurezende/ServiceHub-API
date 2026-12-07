@@ -154,6 +154,6 @@ class ApiContractTest extends ApiIntegrationTestSupport {
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/v1/info"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UP"));
+                .andExpect(jsonPath("$.status").value("OK"));
     }
 }
