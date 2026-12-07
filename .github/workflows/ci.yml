@@ -28,7 +28,6 @@ jobs:
         run: docker build -t servicehub-api:${{ github.sha }} .
       - name: Sobe o Compose com os valores de desenvolvimento
         run: |
-          cp .env.example .env
           docker compose up -d --build
       - name: Espera a API ficar healthy (sem sleep fixo)
         run: |
