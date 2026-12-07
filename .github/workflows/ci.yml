@@ -2,17 +2,45 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
 
 jobs:
-  verify:
+  build-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: '21'
           cache: maven
-      - name: Verify application and PostgreSQL migrations
-        run: ./mvnw --batch-mode verify
+      - name: Testes (inclui PostgreSQL real via Testcontainers)
+        run: ./mvnw -B verify
+
+  docker:
+    needs: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Imagem com o SHA do commit
+        run: docker build -t servicehub-api:${{ github.sha }} .
+      - name: Sobe o Compose com os valores de desenvolvimento
+        run: |
+          cp .env.example .env
+          docker compose up -d --build
+      - name: Espera a API ficar healthy (sem sleep fixo)
+        run: |
+          for i in $(seq 1 30); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' servicehub-api)
+            if [ "$status" = "healthy" ]; then exit 0; fi
+            sleep 5
+          done
+          docker compose logs app
+          exit 1
+      - name: Confere o /info
+        run: curl -fsS http://localhost:8090/api/v1/info
+      - name: Derruba o ambiente
+        if: always()
+        run: docker compose down
