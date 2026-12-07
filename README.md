@@ -52,6 +52,29 @@ Configure `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOU
 - Toda resposta tem `X-Request-Id` (o enviado pelo cliente, se for um UUID válido, ou um novo).
 - Regras por papel com `@PreAuthorize`; regras de dono (OWASP API1) no service, sempre com o usuário do token.
 
+## Observabilidade
+
+- A métrica de negócio `servicehub_service_requests_transitions_total` conta transições de ordens e usa a tag `to` com o status de destino. Ela pode ser consultada em `/actuator/prometheus`, endpoint restrito a ADMIN.
+- Toda resposta inclui `X-Request-Id`. O mesmo ID é colocado no MDC durante a requisição e aparece nas linhas de log geradas nesse intervalo.
+- Com o perfil `prod`, os logs do console são estruturados em JSON.
+
+## Política de depreciação da API
+
+- Mudanças incompatíveis entram em uma nova versão, como `/api/v2`; a versão anterior continua disponível por pelo menos seis meses.
+- O período e a data de remoção são anunciados no README e no changelog. As operações antigas ficam marcadas como deprecated no OpenAPI.
+- Durante a transição, as respostas da versão antiga informam `Deprecation`, `Sunset` e `Link` com a data e a documentação da substituição.
+- Encerrado o prazo, a rota antiga responde `410 Gone`.
+- Hoje a API oferece somente `/api/v1`; por isso, ainda não emite os headers `Deprecation`, `Sunset` e `Link`.
+
+## Limitações conhecidas
+
+| O quê | Por quê | Impacto | Como resolveria |
+|---|---|---|---|
+| Sem limite de taxa | Ainda não há limitador no login nem infraestrutura de rate limiting configurada. | O endpoint de login fica mais exposto a tentativas de força bruta e abuso automatizado. | Aplicar limite por IP/conta em gateway ou filtro distribuído, com bloqueio progressivo e métricas de abuso. |
+| Sem alertas automáticos | A aplicação exporta métricas, mas não há regras de alerta nem serviço de notificação associado. | Incidentes e degradação podem passar despercebidos até alguém consultar os painéis ou receber relatos. | Configurar Prometheus/Alertmanager com limites para erros, latência e saúde, e encaminhar notificações para a equipe. |
+| Sem headers de depreciação | Existe apenas a versão `/api/v1`, sem uma versão substituta anunciada. | Clientes não recebem aviso automatizado de prazo para migração. | Ao publicar uma versão incompatível, aplicar a política acima e emitir `Deprecation`, `Sunset` e `Link` nas respostas antigas. |
+| Sem tracing distribuído | O sistema ainda não propaga spans entre serviços nem exporta traces para um coletor. | O `X-Request-Id` ajuda a correlacionar logs locais, mas não mostra o caminho nem a duração de chamadas entre serviços. | Instrumentar com OpenTelemetry/Micrometer Tracing, propagar contexto W3C e exportar spans para um backend de tracing. |
+
 ## Banco de dados e migrações
 
 Flyway + `spring.jpa.hibernate.ddl-auto=validate`. Migrações nunca são editadas depois de aplicadas.
