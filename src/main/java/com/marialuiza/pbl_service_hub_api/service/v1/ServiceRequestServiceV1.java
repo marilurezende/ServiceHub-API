@@ -42,7 +42,9 @@ public class ServiceRequestServiceV1 {
             // RN06: serviço existe, mas está inativo -> regra violada (409), não recurso inexistente (404)
             throw ApiException.conflict("business-rule", "O serviço está inativo e não pode ser contratado.");
         }
-        // RN06 propositalmente desativada para demonstrar a falha no CI.
+        if (service.getProvider().getId().equals(client.getId())) {
+            throw ApiException.conflict("business-rule", "Não é permitido contratar o próprio serviço.");
+        }
         ServiceRequest request = requests.save(new ServiceRequest(service, client, input.scheduledAt(),
                 TextSanitizer.escapeHtml(input.notes())));
         countTransition(ServiceStatus.PENDING);
