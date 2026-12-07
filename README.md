@@ -7,11 +7,10 @@ API REST do ServiceHub (contrato em `/api/v1`) com Spring Boot 4, Java 21, Postg
 Requisito: Docker com Compose.
 
 ```bash
-cp .env.example .env          # Windows (PowerShell): Copy-Item .env.example .env
 docker compose up -d --build
 ```
 
-Os valores do `.env.example` já funcionam em desenvolvimento. Para qualquer uso real, troque as senhas e gere um segredo JWT próprio (Base64 de 32 bytes):
+O `.env` é opcional para desenvolvimento: sem ele, o Compose usa valores padrão locais seguros para subir a aplicação. Para personalizar esses valores, copie `.env.example` para `.env` (Windows PowerShell: `Copy-Item .env.example .env`) e edite as variáveis antes de subir. Esses padrões e o `.env.example` são apenas para desenvolvimento. Para qualquer uso real, troque as senhas e gere um segredo JWT próprio (Base64 de 32 bytes):
 
 ```powershell
 $bytes = New-Object byte[] 32
