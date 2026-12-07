@@ -11,6 +11,7 @@ import com.marialuiza.pbl_service_hub_api.model.v1.ServiceRequest;
 import com.marialuiza.pbl_service_hub_api.model.v1.ServiceStatus;
 import com.marialuiza.pbl_service_hub_api.repository.v1.ServiceRepository;
 import com.marialuiza.pbl_service_hub_api.repository.v1.ServiceRequestRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -45,7 +46,7 @@ class ServiceRequestServiceV1Test {
     @Mock private ServiceRequestRepository requests;
     @Mock private ServiceRepository services;
     @Mock private CurrentAccountService currentAccount;
-    @Spy private SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+    @Spy private MeterRegistry meterRegistry = new SimpleMeterRegistry();
     @InjectMocks private ServiceRequestServiceV1 service;
 
     private Account provider;
