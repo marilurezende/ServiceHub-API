@@ -6,6 +6,7 @@ import com.marialuiza.pbl_service_hub_api.model.user.Role;
 import com.marialuiza.pbl_service_hub_api.model.v1.*;
 import com.marialuiza.pbl_service_hub_api.repository.v1.ServiceRepository;
 import com.marialuiza.pbl_service_hub_api.repository.v1.ServiceRequestRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -14,15 +15,19 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ServiceRequestServiceV1 {
+    public static final String TRANSITIONS_METRIC = "servicehub.service_requests.transitions";
+
     private final ServiceRequestRepository requests;
     private final ServiceRepository services;
     private final CurrentAccountService currentAccount;
+    private final MeterRegistry meterRegistry;
 
     public ServiceRequestServiceV1(ServiceRequestRepository requests, ServiceRepository services,
-                                   CurrentAccountService currentAccount) {
+                                   CurrentAccountService currentAccount, MeterRegistry meterRegistry) {
         this.requests = requests;
         this.services = services;
         this.currentAccount = currentAccount;
+        this.meterRegistry = meterRegistry;
     }
 
     @Transactional
@@ -42,6 +47,7 @@ public class ServiceRequestServiceV1 {
         }
         ServiceRequest request = requests.save(new ServiceRequest(service, client, input.scheduledAt(),
                 TextSanitizer.escapeHtml(input.notes())));
+        countTransition(ServiceStatus.PENDING);
         return ServiceRequestResponse.from(request);
     }
 
@@ -106,7 +112,12 @@ public class ServiceRequestServiceV1 {
         };
         if (!allowed) throw ApiException.forbidden("Seu papel não pode executar esta transição.");
         request.setStatus(target);
+        countTransition(target);
         return ServiceRequestResponse.from(request);
+    }
+
+    private void countTransition(ServiceStatus to) {
+        meterRegistry.counter(TRANSITIONS_METRIC, "to", to.name()).increment();
     }
 
     private void ensureParticipant(Account actor, ServiceRequest request) {

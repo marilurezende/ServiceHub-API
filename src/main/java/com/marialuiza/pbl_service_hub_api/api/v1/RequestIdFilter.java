@@ -8,6 +8,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.slf4j.MDC;
 
 import java.io.IOException;
 import java.util.UUID;
@@ -24,7 +25,14 @@ public class RequestIdFilter extends OncePerRequestFilter {
         String requestId = isUuid(requestedId) ? requestedId : UUID.randomUUID().toString();
         request.setAttribute(HEADER, requestId);
         response.setHeader(HEADER, requestId);
-        filterChain.doFilter(request, response);
+        String previousRequestId = MDC.get("requestId");
+        MDC.put("requestId", requestId);
+        try {
+            filterChain.doFilter(request, response);
+        } finally {
+            if (previousRequestId == null) MDC.remove("requestId");
+            else MDC.put("requestId", previousRequestId);
+        }
     }
 
     private boolean isUuid(String value) {

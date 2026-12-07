@@ -11,6 +11,7 @@ import com.marialuiza.pbl_service_hub_api.model.v1.ServiceRequest;
 import com.marialuiza.pbl_service_hub_api.model.v1.ServiceStatus;
 import com.marialuiza.pbl_service_hub_api.repository.v1.ServiceRepository;
 import com.marialuiza.pbl_service_hub_api.repository.v1.ServiceRequestRepository;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -43,6 +45,7 @@ class ServiceRequestServiceV1Test {
     @Mock private ServiceRequestRepository requests;
     @Mock private ServiceRepository services;
     @Mock private CurrentAccountService currentAccount;
+    @Spy private SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
     @InjectMocks private ServiceRequestServiceV1 service;
 
     private Account provider;
@@ -54,6 +57,7 @@ class ServiceRequestServiceV1Test {
 
     @BeforeEach
     void setUp() {
+        meterRegistry.clear();
         provider = account(1L, "Prestadora", Role.PROVIDER);
         client = account(2L, "Cliente", Role.CLIENT);
         outsider = account(3L, "Outra pessoa", Role.CLIENT);
@@ -82,6 +86,8 @@ class ServiceRequestServiceV1Test {
         ServiceRequestResponse response = service.changeStatus(20L, to);
 
         assertThat(response.status()).isEqualTo(to);
+        assertThat(meterRegistry.get(ServiceRequestServiceV1.TRANSITIONS_METRIC)
+                .tag("to", to.name()).counter().count()).isEqualTo(1.0);
     }
 
     @ParameterizedTest(name = "RN08 — cliente cancela a partir de {0}")
@@ -157,6 +163,8 @@ class ServiceRequestServiceV1Test {
         assertThat(response.totalPrice()).isEqualByComparingTo("150.00");
         assertThat(response.status()).isEqualTo(ServiceStatus.PENDING);
         assertThat(response.notes()).isEqualTo("&lt;b&gt;oi&lt;/b&gt;");
+        assertThat(meterRegistry.get(ServiceRequestServiceV1.TRANSITIONS_METRIC)
+                .tag("to", "PENDING").counter().count()).isEqualTo(1.0);
     }
 
     @Test

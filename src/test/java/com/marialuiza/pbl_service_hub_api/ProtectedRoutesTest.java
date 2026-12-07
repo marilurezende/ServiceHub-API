@@ -4,6 +4,7 @@ import com.marialuiza.pbl_service_hub_api.support.ApiIntegrationTestSupport;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 
@@ -18,6 +19,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * e com token inválido.
  */
 class ProtectedRoutesTest extends ApiIntegrationTestSupport {
+
+    @Test
+    @DisplayName("Métricas do Actuator ficam restritas a ADMIN")
+    void actuatorMetricsAreAdminOnly() throws Exception {
+        TestUser client = newUser("CLIENT");
+        mockMvc.perform(request(HttpMethod.GET, "/actuator/metrics")
+                        .header("Authorization", client.bearer()))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(request(HttpMethod.GET, "/actuator/metrics")
+                        .header("Authorization", admin().bearer()))
+                .andExpect(status().isOk());
+    }
 
     @ParameterizedTest(name = "{0} {1} sem token -> 401")
     @DisplayName("Rotas protegidas exigem token")
